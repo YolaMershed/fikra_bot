@@ -24,7 +24,7 @@ FACT = {"title": "كيف يتعلم الحاسوب؟", "text": "هل تساءل�
 
 def config(**overrides) -> Config:
     values = dict(quiet_start=23, quiet_end=8, timezone="", min_minutes_between=50,
-                  writer_model="w", checker_model="c", topics=TOPICS)
+                  writer_model="w", checker_models=("c",), topics=TOPICS)
     values.update(overrides)
     return Config(**values)
 

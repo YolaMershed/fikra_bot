@@ -13,7 +13,7 @@ Channel: [t.me/FikraBilSaaa](https://t.me/FikraBilSaaa)
 2. **Write:** the light Gemini model (`writer_model`) writes the fact. It also names
    the English Wikipedia articles that confirm it.
 3. **Fact-check:** the bot downloads those articles from Wikipedia (free, no key).
-   The strong model (`checker_model`) then compares the post with them claim by
+   A strong model (`checker_models`, tried in order) then compares the post with them claim by
    claim, and must quote the source for each claim. The checker either:
    - **ok:** sends the post as written
    - **fixed:** corrects small errors and sends the corrected text
@@ -28,7 +28,7 @@ Quiet hours: no posts from 23:00 to 08:00 (`config.toml`, time zone `Asia/Dubai`
 
 Gemini's free tier limits each model per day; `gemini-3.8-flash` allows only
 **20 requests a day**. That's why the strong model is used only for checking, and why
-posting is every 2 hours (8 posts a day).
+posting is every 2 hours (8 posts a day). Backup checker models have their own quotas.
 Use a Gemini key **of its own** for Fikra (AI Studio → Create API key → *in new project*),
 because every project has its own quota.
 

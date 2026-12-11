@@ -28,10 +28,10 @@ logger = logging.getLogger("fikra")
 def gemini_clients(config, env):
     """(writer clients, checker clients). Each role uses only its own model."""
     key = get_secret("GEMINI_API_KEY", env)
-    # Long fact-check prompts need more time; one retry keeps a run well under GitHub's limit.
-    def client(model):
-        return GeminiClient(key, model, timeout=150, retry_delays=(15,))
-    return [client(config.writer_model)], [client(config.checker_model)]
+    writer = GeminiClient(key, config.writer_model, timeout=150, retry_delays=(15,))
+    # Long fact-check prompts need time. No retries: a busy checker hands over to the next model.
+    checkers = [GeminiClient(key, model, timeout=180, retry_delays=()) for model in config.checker_models]
+    return [writer], checkers
 
 
 def cmd_preview(config, env, history) -> int:
@@ -55,7 +55,14 @@ def cmd_send(config, env, history, scheduled: bool) -> int:
     try:
         post = make_post(config, history, *gemini_clients(config, env))
     except NoCheckedFact as exc:
-        logger.info("Skipped this hour: %s", exc)
+        logger.info("Skipped this slot: %s", exc)
+        return 0
+    except CheckUnavailable as exc:
+        if not scheduled:
+            raise
+        # Busy or out-of-quota checker models are expected now and then: skip quietly
+        # (a red GitHub run would e-mail the owner every time).
+        logger.warning("Skipped this slot, nothing unchecked is posted: %s", exc)
         return 0
     delivered = send_to_all(TelegramClient(token), chat_ids, post.text)
     history.add(post.topic.id, post.fact.title)
