@@ -14,47 +14,60 @@ min_minutes_between = 50
 model = "gemini-3.8-flash"
 fallback_model = "gemini-3.5-flash-lite"
 
-# The bot takes turns through these topics, one per message. ALL are about AI.
+# The bot takes turns through these topics, one per message: AI and technology,
+# explained for a curious, cultured reader (not specialists).
 # "ideas" are examples of the KIND of fact wanted; the AI picks its own specific one each time.
 
 [[topics]]
-id = "how_ai_works"
-name = "كيف يفكّر الذكاء الاصطناعي"
-hashtag = "كيف_يعمل_الذكاء_الاصطناعي"
-ideas = "how ChatGPT guesses the next word, what a neural network is, what 'training' means, tokens, why AI needs so many examples, what a prompt really does, memory and context window, why the same question gets different answers"
+id = "name_origins"
+name = "من أين جاء الاسم؟"
+hashtag = "أصل_الاسم"
+ideas = "why a robot is called robot (a 1920 Czech play), what the letters in GPT stand for, why Bluetooth is named after a Viking king, why a software error is called a bug, where the word algorithm comes from (al-Khwarizmi), why Android versions had dessert names, why Python is named after a comedy show, what Wi-Fi, pixel, cookie and spam mean"
+
+[[topics]]
+id = "your_phone"
+name = "كيف يعمل موبايلك؟"
+hashtag = "كيف_يعمل_موبايلك"
+ideas = "how GPS finds you without internet, how the screen rotates by itself, how face unlock knows it's really you, how the phone turns off the screen near your ear, how wireless charging works, how portrait mode blurs the background, how the step counter counts, how the phone knows it fell, how night mode photos are so bright"
 
 [[topics]]
 id = "ai_around_you"
 name = "الذكاء الاصطناعي حولك"
 hashtag = "ذكاء_اصطناعي_حولك"
-ideas = "AI hidden in daily life: phone camera night mode, face unlock, spam filters, Google Maps traffic, TikTok and YouTube recommendations, autocorrect, voice assistants, bank fraud detection, translation apps"
+ideas = "AI hidden in daily life: spam filters, Google Maps traffic predictions, TikTok and YouTube recommendations, autocorrect, voice assistants hearing their wake word, bank fraud detection, translation apps, smart replies, photo search by face"
 
 [[topics]]
-id = "making_ai"
-name = "كيف يُصنع الذكاء الاصطناعي"
-hashtag = "صناعة_الذكاء_الاصطناعي"
-ideas = "where training data comes from, why GPUs and NVIDIA chips matter, how much electricity and water data centers use, humans who rate AI answers, why models cost millions to train, open-source vs closed models"
+id = "internet_inside"
+name = "الإنترنت من الداخل"
+hashtag = "الإنترنت_من_الداخل"
+ideas = "undersea cables that carry the internet, what happens in the second after you press Enter on a website, why Wi-Fi gets slow, how a WhatsApp message travels, what the cloud physically is, how QR codes still work when scratched, how streaming video doesn't stop, how 5G differs from 4G"
 
 [[topics]]
-id = "ai_stories"
-name = "قصص ومفاجآت الذكاء الاصطناعي"
-hashtag = "قصص_الذكاء_الاصطناعي"
-ideas = "AI that beat world champions (Deep Blue, AlphaGo's move 37), AlphaFold and proteins, famous funny or costly AI mistakes, the history of AI from Turing to ChatGPT, surprising things AI learned on its own"
+id = "robots_machines"
+name = "روبوتات وآلات ذكية"
+hashtag = "روبوتات"
+ideas = "how a robot vacuum maps your house, how self-driving cars see the road, how drones stay steady in the wind, robots in Amazon warehouses, how a robot learns to walk, how factory robots are so precise, how a smart car parks itself"
 
 [[topics]]
-id = "ai_creates"
-name = "صور وأصوات وفيديو بالذكاء الاصطناعي"
-hashtag = "توليد_بالذكاء_الاصطناعي"
-ideas = "how AI draws an image from text, why AI used to draw wrong hands, voice cloning, AI video, deepfakes and how to spot them, how AI music works"
+id = "how_ai_works"
+name = "كيف يتعلم الذكاء الاصطناعي؟"
+hashtag = "كيف_يتعلم_الذكاء_الاصطناعي"
+ideas = "how a computer recognises a cat in a photo, how speech becomes text, how AI draws an image from words, why AI needs huge numbers of examples, who labels the data, why AI chips (GPUs) matter, how much energy AI uses, deepfakes and how to spot them"
 
 [[topics]]
-id = "ai_and_code"
-name = "الذكاء الاصطناعي والبرمجة"
-hashtag = "ذكاء_اصطناعي_وبرمجة"
-ideas = "how AI writes code, what an AI agent is, how chatbots use tools and search the web, how apps connect to AI through an API, how AI can test and fix programs, what 'vibe coding' means"
+id = "tech_stories"
+name = "حكايات التكنولوجيا"
+hashtag = "حكايات_تكنولوجيا"
+ideas = "the first computer bug was a real moth, the first message sent on the internet crashed after two letters, how the first emoji was made, Alan Turing and his test, the day a computer beat the chess world champion, the first SMS, how the mouse was invented, the story of the first iPhone"
 
 [[topics]]
-id = "ai_myths"
-name = "خرافة أم حقيقة عن الذكاء الاصطناعي؟"
+id = "privacy_security"
+name = "أمانك الرقمي"
+hashtag = "أمان_رقمي"
+ideas = "how websites store your password without knowing it, how end-to-end encryption works, why the verification code arrives by SMS, how phishing messages trick people, how apps know your location, what cookies really track, how a fingerprint is stored on the phone"
+
+[[topics]]
+id = "tech_myths"
+name = "خرافة أم حقيقة؟"
 hashtag = "خرافة_أم_حقيقة"
-ideas = "does AI understand or feel, does it search the internet every time, why it confidently makes things up (hallucinations), does it remember your chats, will it replace all jobs, is it always right with math"
+ideas = "charging the phone overnight ruins the battery, airplane mode is needed on planes, closing apps saves battery, more megapixels means better photos, incognito mode hides you completely, AI understands what it says, phones listen to your conversations for ads"
