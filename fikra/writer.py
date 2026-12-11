@@ -1,0 +1,73 @@
+"""Ask Gemini for one short Arabic fact about a topic."""
+
+import logging
+from dataclasses import dataclass
+
+from .config import Topic
+from .gemini import GeminiError
+
+logger = logging.getLogger(__name__)
+
+SYSTEM = """You write a popular Telegram channel that posts one fascinating fact per hour about ARTIFICIAL INTELLIGENCE (how AI and the things built on it work) for Arabic readers. Most readers are NOT technical: students, parents, people of any job. They scroll fast; your post must make them stop, read to the end, and want to forward it to a friend.
+
+Write ONE fact about the given topic. It must always be about AI or how something AI-related works, never a general science or history fact:
+- Pick the most SURPRISING angle you can: something most people don't know, a real story, a "wait, really?" moment, a myth turned upside down. Never a textbook definition like "what is X".
+- First sentence = the hook: the surprising fact itself, a bold question, or a short scene from a real story. No slow introductions ("in our modern world...", "have you ever wondered...").
+- Then explain WHY or HOW in simple words, with one comparison from everyday life that makes it click.
+- End with a punchline: a twist, a practical takeaway, or a thought that sticks.
+- 60 to 110 words in "text". Short sentences. Simple, lively Modern Standard Arabic that anyone understands; no slang. Correct spelling (check hamza: تساءل، سؤال).
+- If you use a technical word, explain it in plain words right away.
+- Company and product names stay in English letters (Google, ChatGPT, TikTok).
+- Be accurate. Only state numbers, dates and names you are sure of; otherwise leave them out. Never invent a story.
+- No emojis, no hashtags, no links.
+- Must be clearly different from every title in the "already posted" list.
+
+Also return a title: a catchy Arabic title of at most 8 words that sparks curiosity (a question or a surprising statement) but still names the subject, so a reader can search for it."""
+
+SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "title": {"type": "STRING"},
+        "text": {"type": "STRING"},
+    },
+    "required": ["title", "text"],
+}
+
+
+@dataclass(frozen=True)
+class Fact:
+    title: str
+    text: str
+
+
+def build_prompt(topic: Topic, recent_titles: list[str]) -> str:
+    lines = [f"Topic: {topic.name}"]
+    if topic.ideas:
+        lines.append(f"Ideas to choose from (or anything similar): {topic.ideas}")
+    if recent_titles:
+        lines.append("Already posted (do not repeat these ideas):")
+        lines += [f"- {t}" for t in recent_titles]
+    return "\n".join(lines)
+
+
+def write_fact(clients: list, topic: Topic, recent_titles: list[str]) -> Fact:
+    """Try each Gemini client in order (main model, then fallback)."""
+    prompt = build_prompt(topic, recent_titles)
+    last_error: Exception | None = None
+    for client in clients:
+        try:
+            data = client.generate_json(SYSTEM, prompt, SCHEMA, max_output_tokens=2048, temperature=0.8)
+            return _to_fact(data)
+        except (GeminiError, ValueError) as exc:
+            logger.warning("Model %s failed: %s", getattr(client, "model", "?"), exc)
+            last_error = exc
+    raise GeminiError(f"all models failed; last error: {last_error}")
+
+
+def _to_fact(data: object) -> Fact:
+    if not isinstance(data, dict):
+        raise ValueError("answer is not a JSON object")
+    values = {key: str(data.get(key) or "").strip() for key in SCHEMA["properties"]}
+    if not values["title"] or len(values["text"]) < 40:
+        raise ValueError("answer has no title or the text is too short")
+    return Fact(**values)

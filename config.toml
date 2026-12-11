@@ -1,0 +1,60 @@
+# Fikra bot settings. Secrets (tokens, keys) do NOT go here: they go in .env.
+
+[schedule]
+# No messages from quiet_start:00 until quiet_end:00 (24-hour clock).
+quiet_start = 23
+quiet_end = 8
+# Your time zone, e.g. "Asia/Amman", "Asia/Damascus", "Asia/Beirut", "Asia/Jerusalem".
+# Empty = the computer's own clock. On a server (GitHub Actions runs on UTC) set it!
+timezone = "Asia/Dubai"
+# Safety net: never send two facts closer together than this.
+min_minutes_between = 50
+
+[ai]
+model = "gemini-3.8-flash"
+fallback_model = "gemini-3.5-flash-lite"
+
+# The bot takes turns through these topics, one per message. ALL are about AI.
+# "ideas" are examples of the KIND of fact wanted; the AI picks its own specific one each time.
+
+[[topics]]
+id = "how_ai_works"
+name = "كيف يفكّر الذكاء الاصطناعي"
+hashtag = "كيف_يعمل_الذكاء_الاصطناعي"
+ideas = "how ChatGPT guesses the next word, what a neural network is, what 'training' means, tokens, why AI needs so many examples, what a prompt really does, memory and context window, why the same question gets different answers"
+
+[[topics]]
+id = "ai_around_you"
+name = "الذكاء الاصطناعي حولك"
+hashtag = "ذكاء_اصطناعي_حولك"
+ideas = "AI hidden in daily life: phone camera night mode, face unlock, spam filters, Google Maps traffic, TikTok and YouTube recommendations, autocorrect, voice assistants, bank fraud detection, translation apps"
+
+[[topics]]
+id = "making_ai"
+name = "كيف يُصنع الذكاء الاصطناعي"
+hashtag = "صناعة_الذكاء_الاصطناعي"
+ideas = "where training data comes from, why GPUs and NVIDIA chips matter, how much electricity and water data centers use, humans who rate AI answers, why models cost millions to train, open-source vs closed models"
+
+[[topics]]
+id = "ai_stories"
+name = "قصص ومفاجآت الذكاء الاصطناعي"
+hashtag = "قصص_الذكاء_الاصطناعي"
+ideas = "AI that beat world champions (Deep Blue, AlphaGo's move 37), AlphaFold and proteins, famous funny or costly AI mistakes, the history of AI from Turing to ChatGPT, surprising things AI learned on its own"
+
+[[topics]]
+id = "ai_creates"
+name = "صور وأصوات وفيديو بالذكاء الاصطناعي"
+hashtag = "توليد_بالذكاء_الاصطناعي"
+ideas = "how AI draws an image from text, why AI used to draw wrong hands, voice cloning, AI video, deepfakes and how to spot them, how AI music works"
+
+[[topics]]
+id = "ai_and_code"
+name = "الذكاء الاصطناعي والبرمجة"
+hashtag = "ذكاء_اصطناعي_وبرمجة"
+ideas = "how AI writes code, what an AI agent is, how chatbots use tools and search the web, how apps connect to AI through an API, how AI can test and fix programs, what 'vibe coding' means"
+
+[[topics]]
+id = "ai_myths"
+name = "خرافة أم حقيقة عن الذكاء الاصطناعي؟"
+hashtag = "خرافة_أم_حقيقة"
+ideas = "does AI understand or feel, does it search the internet every time, why it confidently makes things up (hallucinations), does it remember your chats, will it replace all jobs, is it always right with math"

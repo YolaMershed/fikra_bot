@@ -1,0 +1,3 @@
+# Standard library only. Python 3.11+ (for tomllib).
+# Optional on Windows, so the `timezone` setting in config.toml works:
+tzdata
