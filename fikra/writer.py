@@ -23,15 +23,18 @@ Write ONE fact about the given topic. It must be about technology or AI (never g
 - No emojis, no hashtags, no links.
 - Must be clearly different from every title in the "already posted" list.
 
-Also return a title: a catchy Arabic title of at most 8 words that sparks curiosity (a question or a surprising statement) but still names the subject, so a reader can search for it."""
+Also return:
+- title: a catchy Arabic title of at most 8 words that sparks curiosity (a question or a surprising statement) but still names the subject, so a reader can search for it.
+- sources: 1 to 3 exact titles of existing ENGLISH Wikipedia articles that contain and confirm the specific facts in your text (names, places, dates, how it works). Every post is checked against these articles before it is published, so pick a fact those articles really confirm."""
 
 SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "title": {"type": "STRING"},
         "text": {"type": "STRING"},
+        "sources": {"type": "ARRAY", "items": {"type": "STRING"}},
     },
-    "required": ["title", "text"],
+    "required": ["title", "text", "sources"],
 }
 
 
@@ -39,6 +42,7 @@ SCHEMA = {
 class Fact:
     title: str
     text: str
+    sources: tuple[str, ...] = ()   # English Wikipedia titles used for the fact-check
 
 
 def build_prompt(topic: Topic, recent_titles: list[str]) -> str:
@@ -68,7 +72,11 @@ def write_fact(clients: list, topic: Topic, recent_titles: list[str]) -> Fact:
 def _to_fact(data: object) -> Fact:
     if not isinstance(data, dict):
         raise ValueError("answer is not a JSON object")
-    values = {key: str(data.get(key) or "").strip() for key in SCHEMA["properties"]}
-    if not values["title"] or len(values["text"]) < 40:
+    title = str(data.get("title") or "").strip()
+    text = str(data.get("text") or "").strip()
+    if not title or len(text) < 40:
         raise ValueError("answer has no title or the text is too short")
-    return Fact(**values)
+    sources = data.get("sources") or []
+    if not isinstance(sources, list):
+        sources = [sources]
+    return Fact(title, text, tuple(str(s).strip() for s in sources if str(s).strip()))

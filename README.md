@@ -1,98 +1,89 @@
-# Fikra (فكرة)
+# Fikra (فكرة عالطاير 🚀)
 
-A Telegram bot that posts **one simple fact every hour**: AI, programming, how
-technology works, and general knowledge. It's written in easy Arabic for
-everyone, not only technical people. Each fact has a clear title, so anyone who
-wants more can simply search for it.
+A Telegram bot that posts **one fact every 2 hours** about technology and AI: how the
+devices, apps, AI and machines around us work, and the stories and names behind them.
+Written in easy Arabic for curious, cultured readers, not specialists.
 
-- The fact is written by Gemini (free tier).
-- It takes turns through the topics in `config.toml` and never repeats a title
-  (history is kept in `data/history.json`).
-- Quiet hours: no messages from 23:00 to 08:00 (change them in `config.toml`).
+Channel: [t.me/FikraBilSaaa](https://t.me/FikraBilSaaa)
+
+## How one post is made
+
+1. **Topic:** the bot takes turns through the topics in `config.toml`, for example
+   "من أين جاء الاسم؟", "كيف يعمل موبايلك؟" or "خرافة أم حقيقة؟".
+2. **Write:** the light Gemini model (`writer_model`) writes the fact. It also names
+   the English Wikipedia articles that confirm it.
+3. **Fact-check:** the bot downloads those articles from Wikipedia (free, no key).
+   The strong model (`checker_model`) then compares the post with them claim by
+   claim, and must quote the source for each claim. The checker either:
+   - **ok:** sends the post as written
+   - **fixed:** corrects small errors and sends the corrected text
+   - **reject:** writes a new fact; after a second reject, skips this slot
+4. **Nothing unchecked is posted.** If Wikipedia or the checker model is unavailable
+   (busy, or the daily free quota is used up), that slot is skipped.
+5. The title is saved in `data/history.json` so it is never repeated.
+
+Quiet hours: no posts from 23:00 to 08:00 (`config.toml`, time zone `Asia/Dubai`).
+
+### Free-tier limits (why every 2 hours)
+
+Gemini's free tier limits each model per day; `gemini-3.8-flash` allows only
+**20 requests a day**. That's why the strong model is used only for checking, and why
+posting is every 2 hours (8 posts a day).
+Use a Gemini key **of its own** for Fikra (AI Studio → Create API key → *in new project*),
+because every project has its own quota.
 
 Standard library only, Python 3.11+.
 
-## 1. Setup (once)
-
-```powershell
-cd "path\to\fikra_bot"
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-copy .env.example .env      # then fill in .env
-```
-
-### Create the bot and the channel
-
-1. In Telegram, open **@BotFather**, then `/newbot`, and choose a name (e.g. "فكرة كل ساعة").
-   Put the token in `.env` as `TELEGRAM_BOT_TOKEN`.
-2. Create a **channel** (Telegram, then New Channel). Add your bot to it as an **admin**
-   with "Post messages" permission.
-3. Put the channel in `.env` as `TELEGRAM_CHAT_ID`:
-   - Public channel: `@channel_username`
-   - Private channel: post anything in it, run `python main.py telegram-chat-id`,
-     and copy the number that starts with `-100`.
-4. `GEMINI_API_KEY`: the same key as Judy_Abbot works.
-
-## 2. Commands
+## Commands
 
 | Command | What it does |
 |---|---|
-| `python main.py preview` | Write one fact and print it. **Sends and saves nothing.** |
+| `python main.py preview` | Write and fact-check one fact and print it. **Sends and saves nothing.** |
 | `python main.py telegram-test` | Check the bot token |
 | `python main.py telegram-chat-id` | Show chat/channel ids the bot can see |
 | `python main.py send` | Send one fact now (ignores quiet hours) |
-| `python main.py run` | What the hourly schedule runs: sends unless it's quiet hours |
+| `python main.py run` | What the schedule runs: sends unless it's quiet hours |
 | `python main.py history` | Last 20 facts sent |
 | `python -m unittest discover -s tests -t .` | Run the tests (no internet needed) |
 
-## 3a. Run every hour on this computer
+Settings live in `.env` (secrets, see `.env.example`) and `config.toml` (topics,
+quiet hours, time zone, models).
+
+## Where it runs: GitHub Actions (free, 24/7)
+
+The repository [YolaMershed/fikra_bot](https://github.com/YolaMershed/fikra_bot) is
+**public**, because Actions are free and unlimited for public repositories. The keys are
+safe in **Settings → Secrets and variables → Actions**: `TELEGRAM_BOT_TOKEN`,
+`TELEGRAM_CHAT_ID`, `GEMINI_API_KEY`.
+
+- `.github/workflows/hourly.yml` runs every 2 hours at :17 UTC (8:17, 10:17 … 22:17 in Dubai).
+  GitHub sometimes starts a few minutes late.
+- After each post, the workflow commits `data/history.json` back to the repository.
+- To test now: **Actions → Fact every 2 hours → Run workflow**.
+- GitHub turns off scheduled workflows in a public repository after 60 days without
+  activity. The history commits count as activity, but if it ever stops, open
+  **Actions** and click **Enable workflow**.
+- Changes made on this computer (topics, settings) only take effect after they are pushed.
+- Don't also run it on this computer, or posts will double.
+
+### Alternative: this computer
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install_schedule.ps1
 ```
 
-This works **only while the computer is on and you are logged in**. To remove it:
+This runs every 2 hours, but only while the computer is on. To remove it, run
 `scripts\uninstall_schedule.ps1`.
-
-## 3b. Run it 24/7 for free: GitHub Actions (recommended)
-
-GitHub runs the bot on its own servers every hour, for free. Your computer can be off.
-The file `.github/workflows/hourly.yml` is already set up.
-
-1. Create a free account on github.com, then **New repository**, name it `fikra_bot`,
-   and choose **Private**.
-2. Upload this folder to it. Use GitHub Desktop, or the website's "uploading an
-   existing file", or `git push`. **Do not upload `.env`** (`.gitignore` already
-   keeps it out).
-3. In the repository, go to **Settings, then Secrets and variables, then Actions, then New repository secret**,
-   and add:
-   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GEMINI_API_KEY`.
-4. In `config.toml` set your time zone, e.g. `timezone = "Asia/Amman"`, because GitHub's servers run on UTC.
-5. Go to the **Actions** tab, then **Hourly fact**, then **Run workflow** for a first test. You should get a
-   message in the channel within a minute.
-
-After that it runs by itself every hour. Good to know:
-- **Cost:** private repositories get 2,000 free minutes a month. Each run takes
-  about 1 minute, so roughly 720 minutes a month. That's well inside the limit.
-  (Public repositories are unlimited.)
-- GitHub sometimes starts hourly jobs **a few minutes late**. That's normal.
-- After each fact, the workflow saves `data/history.json` back to the repository,
-  so it remembers what it already posted.
-- **Don't run both** the Windows schedule and GitHub at the same time, or you'll get double messages.
-  If you switch to GitHub, run `scripts\uninstall_schedule.ps1`.
-
-Other free options: Oracle Cloud "Always Free" VM (a full Linux server, takes
-more setup); PythonAnywhere free (only one scheduled task per day, not enough here).
 
 ## Files
 
 ```
 main.py               commands
-config.toml           topics, quiet hours, time zone, AI model
-fikra/writer.py       the instructions to Gemini (style, length, accuracy)
-fikra/app.py          one hourly step + message format
+config.toml           topics, quiet hours, time zone, AI models
+fikra/writer.py       instructions to the writer model (style, length, sources)
+fikra/checker.py      Wikipedia download + fact-check
+fikra/app.py          one posting step: topic -> write -> check -> message
 fikra/history.py      what was already sent
-fikra/telegram.py     Telegram client (from Judy_Abbot)
-fikra/gemini.py       Gemini client (from Judy_Abbot)
+fikra/telegram.py     Telegram client
+fikra/gemini.py       Gemini client
 ```

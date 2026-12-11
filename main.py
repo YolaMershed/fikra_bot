@@ -14,7 +14,8 @@ import logging
 import sys
 from pathlib import Path
 
-from fikra.app import make_post, skip_reason
+from fikra.app import NoCheckedFact, make_post, skip_reason
+from fikra.checker import CheckUnavailable
 from fikra.config import DATA_DIR, ConfigError, get_secret, load_config, load_env_file
 from fikra.gemini import GeminiClient, GeminiError
 from fikra.history import History
@@ -25,15 +26,21 @@ logger = logging.getLogger("fikra")
 
 
 def gemini_clients(config, env):
+    """(writer clients, checker clients). Each role uses only its own model."""
     key = get_secret("GEMINI_API_KEY", env)
-    models = [config.model] + ([config.fallback_model] if config.fallback_model else [])
-    return [GeminiClient(key, model) for model in dict.fromkeys(models)]
+    # Long fact-check prompts need more time; one retry keeps a run well under GitHub's limit.
+    def client(model):
+        return GeminiClient(key, model, timeout=150, retry_delays=(15,))
+    return [client(config.writer_model)], [client(config.checker_model)]
 
 
 def cmd_preview(config, env, history) -> int:
-    post = make_post(config, history, gemini_clients(config, env))
+    post = make_post(config, history, *gemini_clients(config, env))
     print(post.text)
-    print(f"\n(preview only: nothing sent or saved; {len(post.text)} characters)")
+    check = post.check
+    print(f"\n(fact-check: {check.verdict}, {check.sources} web sources"
+          + (f"; fixed: {check.problems}" if check.verdict == "fixed" and check.problems else "") + ")")
+    print(f"(preview only: nothing sent or saved; {len(post.text)} characters)")
     return 0
 
 
@@ -45,7 +52,11 @@ def cmd_send(config, env, history, scheduled: bool) -> int:
             return 0
     token = get_secret("TELEGRAM_BOT_TOKEN", env)
     chat_ids = get_secret("TELEGRAM_CHAT_ID", env)
-    post = make_post(config, history, gemini_clients(config, env))
+    try:
+        post = make_post(config, history, *gemini_clients(config, env))
+    except NoCheckedFact as exc:
+        logger.info("Skipped this hour: %s", exc)
+        return 0
     delivered = send_to_all(TelegramClient(token), chat_ids, post.text)
     history.add(post.topic.id, post.fact.title)
     logger.info("Sent \"%s\" to %d chat(s)", post.fact.title, delivered)
@@ -108,7 +119,7 @@ def main(argv=None) -> int:
         if args.command == "preview":
             return cmd_preview(config, env, history)
         return cmd_send(config, env, history, scheduled=args.command == "run")
-    except (ConfigError, GeminiError, TelegramError) as exc:
+    except (ConfigError, GeminiError, TelegramError, CheckUnavailable, NoCheckedFact) as exc:
         logger.error("%s", exc)
         return 1
 

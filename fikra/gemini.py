@@ -56,6 +56,14 @@ class GeminiClient:
                 "responseSchema": schema,
             },
         }
+        text = _extract_text(self._generate(body))
+        try:
+            return json.loads(text)
+        except ValueError:
+            raise GeminiError("model answer was not valid JSON") from None
+
+    def _generate(self, body: dict) -> dict:
+        """POST with retries on temporary errors; return the parsed response."""
         data = json.dumps(body).encode("utf-8")
         for delay in (*self._retry_delays, None):
             try:
@@ -66,16 +74,10 @@ class GeminiClient:
                     raise GeminiError(str(exc)) from None
                 logger.warning("Gemini busy (%s); retrying in %ss", exc, delay)
                 self._sleep(delay)
-
         try:
-            data = json.loads(raw)
+            return json.loads(raw)
         except ValueError:
             raise GeminiError("response was not JSON") from None
-        text = _extract_text(data)
-        try:
-            return json.loads(text)
-        except ValueError:
-            raise GeminiError("model answer was not valid JSON") from None
 
     def _post(self, data: bytes) -> bytes:
         request = urllib.request.Request(

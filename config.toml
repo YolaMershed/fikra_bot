@@ -8,11 +8,15 @@ quiet_end = 8
 # Empty = the computer's own clock. On a server (GitHub Actions runs on UTC) set it!
 timezone = "Asia/Dubai"
 # Safety net: never send two facts closer together than this.
+# How often it posts is set by the schedule (GitHub: .github/workflows/hourly.yml).
 min_minutes_between = 50
 
 [ai]
-model = "gemini-3.8-flash"
-fallback_model = "gemini-3.5-flash-lite"
+# Free tier limits are per model and per day (gemini-3.8-flash: only 20 requests/day).
+# The light model writes; the strong model only fact-checks. If the checker is not
+# available, that slot is skipped: nothing unchecked is posted.
+writer_model = "gemini-3.5-flash-lite"
+checker_model = "gemini-3.8-flash"
 
 # The bot takes turns through these topics, one per message: AI and technology,
 # explained for a curious, cultured reader (not specialists).

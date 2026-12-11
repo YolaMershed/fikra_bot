@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .checker import CheckResult, check_fact
 from .config import Config, Topic
 from .history import History
 from .writer import Fact, write_fact
@@ -18,6 +19,7 @@ class Post:
     topic: Topic
     fact: Fact
     text: str   # Telegram HTML
+    check: CheckResult | None = None
 
 
 def local_now(tz_name: str, now_utc: datetime | None = None) -> datetime:
@@ -59,8 +61,28 @@ def format_message(topic: Topic, fact: Fact) -> str:
     return "\n".join(parts)
 
 
-def make_post(config: Config, history: History, gemini_clients: list) -> Post:
+WRITE_ATTEMPTS = 2   # a rejected fact is rewritten once, then the hour is skipped
+
+
+class NoCheckedFact(Exception):
+    """Every written fact was rejected by the fact-check: skip this hour."""
+
+
+def make_post(config: Config, history: History, writer_clients: list, checker_clients: list,
+              wiki_opener=None) -> Post:
+    """Write a fact and fact-check it against Wikipedia.
+
+    Raises NoCheckedFact when the checker rejects every attempt, and
+    CheckUnavailable when the check cannot run at all. Nothing unchecked is posted.
+    """
     topic = config.topics[history.next_topic_index([t.id for t in config.topics])]
     logger.info("Topic: %s", topic.id)
-    fact = write_fact(gemini_clients, topic, history.recent_titles())
-    return Post(topic, fact, format_message(topic, fact))
+    avoid = history.recent_titles()
+    for _ in range(WRITE_ATTEMPTS):
+        fact = write_fact(writer_clients, topic, avoid)
+        result = check_fact(checker_clients, fact, **({"opener": wiki_opener} if wiki_opener else {}))
+        if result.verdict != "reject":
+            return Post(topic, result.fact, format_message(topic, result.fact), result)
+        logger.info("Rejected %r: %s", fact.title, result.problems)
+        avoid = avoid + [fact.title]
+    raise NoCheckedFact(f"all {WRITE_ATTEMPTS} facts on {topic.id!r} failed the fact-check")

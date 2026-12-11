@@ -29,8 +29,8 @@ class Config:
     quiet_end: int
     timezone: str
     min_minutes_between: int
-    model: str
-    fallback_model: str
+    writer_model: str
+    checker_model: str
     topics: tuple[Topic, ...]
 
 
@@ -54,9 +54,12 @@ def load_config(path: Path | str = CONFIG_PATH) -> Config:
     if not isinstance(gap, int) or gap < 0:
         raise ConfigError("[schedule] min_minutes_between must be a whole number >= 0.")
 
-    model = ai.get("model", "")
-    if not isinstance(model, str) or not model.strip():
-        raise ConfigError("[ai] model must be a Gemini model name.")
+    models = {}
+    for name in ("writer_model", "checker_model"):
+        value = ai.get(name, "")
+        if not isinstance(value, str) or not value.strip():
+            raise ConfigError(f"[ai] {name} must be a Gemini model name.")
+        models[name] = value.strip()
 
     topics = []
     for item in raw.get("topics", []):
@@ -73,7 +76,7 @@ def load_config(path: Path | str = CONFIG_PATH) -> Config:
     return Config(
         quiet_start=quiet_start, quiet_end=quiet_end,
         timezone=str(schedule.get("timezone", "")).strip(), min_minutes_between=gap,
-        model=model.strip(), fallback_model=str(ai.get("fallback_model", "")).strip(),
+        writer_model=models["writer_model"], checker_model=models["checker_model"],
         topics=tuple(topics),
     )
 

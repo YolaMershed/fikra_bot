@@ -1,11 +1,17 @@
 """Tests never touch the internet: Gemini and Telegram are fakes."""
 
+import io
 import tempfile
+import urllib.error
+import urllib.parse
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fikra.app import format_message, is_quiet, make_post, skip_reason
+import json
+
+from fikra.app import NoCheckedFact, format_message, is_quiet, make_post, skip_reason
+from fikra.checker import CheckUnavailable, check_fact
 from fikra.config import PROJECT_ROOT, Config, Topic, load_config
 from fikra.gemini import GeminiError
 from fikra.history import History
@@ -13,25 +19,68 @@ from fikra.telegram import find_chats, send_to_all, TelegramError
 from fikra.writer import Fact, write_fact
 
 TOPICS = (Topic("ai", "الذكاء الاصطناعي", "ذكاء_اصطناعي", ""), Topic("tech", "تكنولوجيا", "تكنولوجيا", ""))
-FACT = {"title": "كيف يتعلم الحاسوب؟", "text": "هل تساءلت يوماً " * 10}
+FACT = {"title": "كيف يتعلم الحاسوب؟", "text": "هل تساءلت يوماً " * 10, "sources": ["ARPANET"]}
 
 
 def config(**overrides) -> Config:
     values = dict(quiet_start=23, quiet_end=8, timezone="", min_minutes_between=50,
-                  model="m", fallback_model="", topics=TOPICS)
+                  writer_model="w", checker_model="c", topics=TOPICS)
     values.update(overrides)
     return Config(**values)
 
 
+OK_CHECK = {"claims": [{"claim": "c", "evidence": "q", "status": "supported"}], "verdict": "ok", "title": "", "text": "", "problems": ""}
+REJECT = {"claims": [{"claim": "c", "evidence": "q", "status": "supported"}], "verdict": "reject", "title": "", "text": "", "problems": "not true"}
+
+
+def fixed_check(title="عنوان مصحح", text="نص مصحح " * 10):
+    return {"claims": [{"claim": "c", "evidence": "q", "status": "supported"}], "verdict": "fixed", "title": title, "text": text, "problems": "wrong place"}
+
+
 class FakeGemini:
-    def __init__(self, answer=None, error=None, model="m"):
+    """Writer calls get `answer`; fact-check calls (schema has "verdict") get `checks` in turn."""
+
+    def __init__(self, answer=None, error=None, model="m", checks=None, check_error=None):
         self.answer, self.error, self.model, self.prompts = answer, error, model, []
+        self.checks = list(checks or [OK_CHECK])
+        self.check_error = check_error
+        self.check_prompts = []
 
     def generate_json(self, system, prompt, schema, **kwargs):
+        if "verdict" in schema["properties"]:
+            self.check_prompts.append(prompt)
+            if self.check_error:
+                raise self.check_error
+            return self.checks.pop(0) if len(self.checks) > 1 else self.checks[0]
         self.prompts.append(prompt)
         if self.error:
             raise self.error
         return self.answer
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): self.close()
+
+
+ARTICLE = "ARPANET sent its first message from UCLA to SRI in 1969. " * 10
+
+
+def wiki(pages=None, search=None, fail=False):
+    """Fake Wikipedia: pages = {title: text}; search = title returned by any search."""
+    pages = pages if pages is not None else {"ARPANET": ARTICLE}
+    def opener(request, timeout=None):
+        if fail:
+            raise urllib.error.URLError("offline")
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(request.full_url).query)
+        if "srsearch" in q:
+            body = {"query": {"search": [{"title": search}] if search else []}}
+        else:
+            title = q["titles"][0]
+            page = {"title": title, "extract": pages[title]} if title in pages else {"title": title, "missing": True}
+            body = {"query": {"pages": [page]}}
+        return FakeResponse(json.dumps(body).encode())
+    return opener
 
 
 class QuietHoursTest(unittest.TestCase):
@@ -94,7 +143,9 @@ class MessageTest(unittest.TestCase):
 
     def test_make_post_end_to_end(self):
         with tempfile.TemporaryDirectory() as tmp:
-            post = make_post(config(), History(Path(tmp) / "h.json"), [FakeGemini(answer=FACT)])
+            gemini = FakeGemini(answer=FACT)
+            post = make_post(config(), History(Path(tmp) / "h.json"), [gemini], [gemini],
+                             wiki_opener=wiki())
         self.assertEqual(post.topic.id, "ai")
         self.assertIn(FACT["title"], post.text)
         self.assertLess(len(post.text), 4096)
@@ -122,6 +173,79 @@ class ConfigTest(unittest.TestCase):
     def test_shipped_config_loads(self):
         cfg = load_config(PROJECT_ROOT / "config.toml")
         self.assertGreaterEqual(len(cfg.topics), 2)
+
+
+
+
+class CheckerTest(unittest.TestCase):
+    FACT = Fact("عنوان", "نص " * 30, ("ARPANET",))
+
+    def test_ok_keeps_fact_and_sends_source_text(self):
+        gemini = FakeGemini()
+        result = check_fact([gemini], self.FACT, opener=wiki())
+        self.assertEqual((result.verdict, result.fact, result.sources), ("ok", self.FACT, 1))
+        self.assertIn("UCLA to SRI", gemini.check_prompts[0])
+
+    def test_fixed_uses_correction(self):
+        result = check_fact([FakeGemini(checks=[fixed_check()])], self.FACT, opener=wiki())
+        self.assertEqual((result.verdict, result.fact.title), ("fixed", "عنوان مصحح"))
+
+    def test_missing_article_falls_back_to_search(self):
+        fact = Fact("عنوان", "نص " * 30, ("Arpanet history",))
+        result = check_fact([FakeGemini()], fact, opener=wiki(search="ARPANET"))
+        self.assertEqual(result.sources, 1)
+
+    def test_no_source_found_is_reject(self):
+        gemini = FakeGemini()
+        result = check_fact([gemini], self.FACT, opener=wiki(pages={}))
+        self.assertEqual(result.verdict, "reject")
+        self.assertEqual(gemini.check_prompts, [])
+
+    def test_wikipedia_down_is_unavailable(self):
+        with self.assertRaises(CheckUnavailable):
+            check_fact([FakeGemini()], self.FACT, opener=wiki(fail=True))
+
+    def test_ok_with_unsupported_claim_is_rejected(self):
+        lenient = {"claims": [{"claim": "Hopper found the moth", "evidence": "", "status": "not_found"}],
+                   "verdict": "ok", "title": "", "text": "", "problems": ""}
+        result = check_fact([FakeGemini(checks=[lenient])], self.FACT, opener=wiki())
+        self.assertEqual(result.verdict, "reject")
+        self.assertIn("Hopper", result.problems)
+
+    def test_falls_back_to_second_model(self):
+        broken = FakeGemini(check_error=GeminiError("quota"))
+        self.assertEqual(check_fact([broken, FakeGemini()], self.FACT, opener=wiki()).verdict, "ok")
+
+    def test_bad_answers_are_unavailable(self):
+        for bad in [{"verdict": "maybe"}, {"verdict": "fixed", "title": "", "text": ""}]:
+            with self.assertRaises(CheckUnavailable):
+                check_fact([FakeGemini(checks=[bad])], self.FACT, opener=wiki())
+
+
+class MakePostCheckTest(unittest.TestCase):
+    def run_post(self, gemini, opener=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            return make_post(config(), History(Path(tmp) / "h.json"), [gemini], [gemini],
+                             wiki_opener=opener or wiki())
+
+    def test_sends_corrected_text(self):
+        post = self.run_post(FakeGemini(answer=FACT, checks=[fixed_check()]))
+        self.assertIn("عنوان مصحح", post.text)
+        self.assertNotIn(FACT["title"], post.text)
+
+    def test_rewrites_once_after_reject(self):
+        gemini = FakeGemini(answer=FACT, checks=[REJECT, OK_CHECK])
+        post = self.run_post(gemini)
+        self.assertEqual(post.check.verdict, "ok")
+        self.assertIn(FACT["title"], gemini.prompts[1])   # rejected title is avoided next time
+
+    def test_skips_after_two_rejects(self):
+        with self.assertRaises(NoCheckedFact):
+            self.run_post(FakeGemini(answer=FACT, checks=[REJECT]))
+
+    def test_never_posts_unchecked(self):
+        with self.assertRaises(CheckUnavailable):
+            self.run_post(FakeGemini(answer=FACT, check_error=GeminiError("down")))
 
 
 if __name__ == "__main__":

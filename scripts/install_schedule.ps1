@@ -1,4 +1,4 @@
-# Creates ONE Windows scheduled task that runs "main.py run" every hour.
+# Creates ONE Windows scheduled task that runs "main.py run" every 2 hours.
 # (Quiet hours are handled by the bot itself, see config.toml.)
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\install_schedule.ps1
@@ -15,7 +15,7 @@ $ErrorActionPreference = "Stop"
 $ProjectDir = Split-Path -Parent $PSScriptRoot
 $Pythonw    = Join-Path $ProjectDir ".venv\Scripts\pythonw.exe"
 $LogFile    = Join-Path $ProjectDir "data\logs\fikra.log"
-$TaskName   = "Fikra hourly fact"
+$TaskName   = "Fikra fact every 2 hours"
 $TaskPath   = "\Fikra\"
 
 if (-not (Test-Path $Pythonw)) {
@@ -28,10 +28,10 @@ if (-not (Test-Path (Join-Path $ProjectDir ".env"))) {
 $Action = New-ScheduledTaskAction -Execute $Pythonw `
     -Argument "main.py --log-file `"$LogFile`" run" -WorkingDirectory $ProjectDir
 
-# Daily at 00:05, repeating every hour for a day = every hour at :05.
+# Daily at 00:05, repeating every 2 hours for a day.
 $Trigger = New-ScheduledTaskTrigger -Daily -At "00:05"
 $Repeat  = New-ScheduledTaskTrigger -Once -At "00:05" `
-    -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 1)
+    -RepetitionInterval (New-TimeSpan -Hours 2) -RepetitionDuration (New-TimeSpan -Days 1)
 $Trigger.Repetition = $Repeat.Repetition
 
 $Principal = New-ScheduledTaskPrincipal `
@@ -43,13 +43,13 @@ $Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable `
 
 Write-Host "Task:      $TaskPath$TaskName"
 Write-Host "Runs:      $Pythonw main.py --log-file `"$LogFile`" run"
-Write-Host "Schedule:  every hour at :05"
+Write-Host "Schedule:  every 2 hours at :05"
 
 if ($DryRun) { Write-Host "`nDry run: nothing was created."; exit 0 }
 
 Register-ScheduledTask -TaskName $TaskName -TaskPath $TaskPath `
     -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings `
-    -Description "Fikra: post one simple fact to Telegram every hour." -Force | Out-Null
+    -Description "Fikra: post one fact-checked tech fact to Telegram every 2 hours." -Force | Out-Null
 
 Write-Host "`nCreated. Next run: $((Get-ScheduledTaskInfo -TaskName $TaskName -TaskPath $TaskPath).NextRunTime)"
 Write-Host "Log file:  $LogFile"
