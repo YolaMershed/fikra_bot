@@ -13,10 +13,10 @@ min_minutes_between = 50
 
 [ai]
 # Free tier limits are per model and per day (gemini-3.8-flash: only 20 requests/day).
-# The light model writes; strong models only fact-check, tried in this order
-# (each has its own daily quota). If none is available, that slot is skipped:
+# Light models write and strong models only fact-check; each list is tried in order
+# (every model has its own daily quota). If none is available, that slot is skipped:
 # nothing unchecked is posted. Never put a "lite" model here: it is too lenient.
-writer_model = "gemini-3.5-flash-lite"
+writer_models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
 checker_models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash"]
 
 # The bot takes turns through these topics, one per message: AI and technology,

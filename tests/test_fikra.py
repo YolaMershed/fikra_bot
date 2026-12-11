@@ -24,7 +24,7 @@ FACT = {"title": "كيف يتعلم الحاسوب؟", "text": "هل تساءل�
 
 def config(**overrides) -> Config:
     values = dict(quiet_start=23, quiet_end=8, timezone="", min_minutes_between=50,
-                  writer_model="w", checker_models=("c",), topics=TOPICS)
+                  writer_models=("w",), checker_models=("c",), topics=TOPICS)
     values.update(overrides)
     return Config(**values)
 
@@ -118,6 +118,38 @@ class HistoryTest(unittest.TestCase):
             self.assertEqual(again.recent_titles(), ["عنوان"])
             again.add("tech", "ب")
             self.assertEqual(History(path).next_topic_index(["ai", "tech"]), 0)
+
+
+class RejectedMemoryTest(unittest.TestCase):
+    def test_rejected_titles_are_avoided_but_do_not_count_as_sent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "h.json"
+            history = History(path)
+            t0 = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+            history.add("ai", "sent one", now=t0)
+            history.add("tech", "bad idea", now=t0 + timedelta(hours=2), status="rejected")
+            again = History(path)
+            self.assertEqual(again.recent_titles(), ["sent one", "bad idea"])
+            self.assertEqual(again.last_sent_at(), t0)
+            self.assertEqual(again.next_topic_index(["ai", "tech"]), 1)
+
+    def test_old_history_without_status_loads_as_sent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "h.json"
+            path.write_text('[{"sent_at": "2026-12-10T12:00:00+00:00", "topic_id": "ai", "title": "x"}]',
+                            encoding="utf-8")
+            self.assertEqual(History(path).entries[0].status, "sent")
+
+    def test_make_post_reports_rejected_titles(self):
+        gemini = FakeGemini(answer=FACT, checks=[REJECT, OK_CHECK])
+        with tempfile.TemporaryDirectory() as tmp:
+            post = make_post(config(), History(Path(tmp) / "h.json"), [gemini], [gemini], wiki_opener=wiki())
+        self.assertEqual(post.rejected, (FACT["title"],))
+        with self.assertRaises(NoCheckedFact) as caught:
+            with tempfile.TemporaryDirectory() as tmp:
+                make_post(config(), History(Path(tmp) / "h.json"), [FakeGemini(answer=FACT, checks=[REJECT])],
+                          [FakeGemini(answer=FACT, checks=[REJECT])], wiki_opener=wiki())
+        self.assertEqual(len(caught.exception.rejected), 2)
 
 
 class WriterTest(unittest.TestCase):

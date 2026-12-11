@@ -10,7 +10,7 @@ Channel: [t.me/FikraBilSaaa](https://t.me/FikraBilSaaa)
 
 1. **Topic:** the bot takes turns through the topics in `config.toml`, for example
    "من أين جاء الاسم؟", "كيف يعمل موبايلك؟" or "خرافة أم حقيقة؟".
-2. **Write:** the light Gemini model (`writer_model`) writes the fact. It also names
+2. **Write:** a light Gemini model (`writer_models`, tried in order) writes the fact. It also names
    the English Wikipedia articles that confirm it.
 3. **Fact-check:** the bot downloads those articles from Wikipedia (free, no key).
    A strong model (`checker_models`, tried in order) then compares the post with them claim by

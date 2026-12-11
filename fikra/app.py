@@ -20,6 +20,7 @@ class Post:
     fact: Fact
     text: str   # Telegram HTML
     check: CheckResult | None = None
+    rejected: tuple[str, ...] = ()   # titles the fact-check threw out on the way
 
 
 def local_now(tz_name: str, now_utc: datetime | None = None) -> datetime:
@@ -65,7 +66,11 @@ WRITE_ATTEMPTS = 2   # a rejected fact is rewritten once, then the hour is skipp
 
 
 class NoCheckedFact(Exception):
-    """Every written fact was rejected by the fact-check: skip this hour."""
+    """Every written fact was rejected by the fact-check: skip this slot."""
+
+    def __init__(self, message: str, rejected: tuple[str, ...] = ()) -> None:
+        super().__init__(message)
+        self.rejected = rejected
 
 
 def make_post(config: Config, history: History, writer_clients: list, checker_clients: list,
@@ -78,11 +83,13 @@ def make_post(config: Config, history: History, writer_clients: list, checker_cl
     topic = config.topics[history.next_topic_index([t.id for t in config.topics])]
     logger.info("Topic: %s", topic.id)
     avoid = history.recent_titles()
+    rejected: list[str] = []
     for _ in range(WRITE_ATTEMPTS):
         fact = write_fact(writer_clients, topic, avoid)
         result = check_fact(checker_clients, fact, **({"opener": wiki_opener} if wiki_opener else {}))
         if result.verdict != "reject":
-            return Post(topic, result.fact, format_message(topic, result.fact), result)
+            return Post(topic, result.fact, format_message(topic, result.fact), result, tuple(rejected))
         logger.info("Rejected %r: %s", fact.title, result.problems)
+        rejected.append(fact.title)
         avoid = avoid + [fact.title]
-    raise NoCheckedFact(f"all {WRITE_ATTEMPTS} facts on {topic.id!r} failed the fact-check")
+    raise NoCheckedFact(f"all {WRITE_ATTEMPTS} facts on {topic.id!r} failed the fact-check", tuple(rejected))

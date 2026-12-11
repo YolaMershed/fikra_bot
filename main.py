@@ -28,10 +28,10 @@ logger = logging.getLogger("fikra")
 def gemini_clients(config, env):
     """(writer clients, checker clients). Each role uses only its own model."""
     key = get_secret("GEMINI_API_KEY", env)
-    writer = GeminiClient(key, config.writer_model, timeout=150, retry_delays=(15,))
+    writers = [GeminiClient(key, model, timeout=150, retry_delays=(15,)) for model in config.writer_models]
     # Long fact-check prompts need time. No retries: a busy checker hands over to the next model.
     checkers = [GeminiClient(key, model, timeout=180, retry_delays=()) for model in config.checker_models]
-    return [writer], checkers
+    return writers, checkers
 
 
 def cmd_preview(config, env, history) -> int:
@@ -55,6 +55,7 @@ def cmd_send(config, env, history, scheduled: bool) -> int:
     try:
         post = make_post(config, history, *gemini_clients(config, env))
     except NoCheckedFact as exc:
+        remember_rejected(history, exc.rejected, config)
         logger.info("Skipped this slot: %s", exc)
         return 0
     except CheckUnavailable as exc:
@@ -64,10 +65,25 @@ def cmd_send(config, env, history, scheduled: bool) -> int:
         # (a red GitHub run would e-mail the owner every time).
         logger.warning("Skipped this slot, nothing unchecked is posted: %s", exc)
         return 0
+    except GeminiError as exc:
+        # The writer models were busy (503), slow or out of quota (429): skip quietly.
+        # Anything else (bad key, bad request) stays a visible error.
+        if not scheduled or not any(sign in str(exc) for sign in ("HTTP 503", "HTTP 429", "network error")):
+            raise
+        logger.warning("Skipped this slot, the writer models are busy: %s", exc)
+        return 0
+    remember_rejected(history, post.rejected, config)
     delivered = send_to_all(TelegramClient(token), chat_ids, post.text)
     history.add(post.topic.id, post.fact.title)
     logger.info("Sent \"%s\" to %d chat(s)", post.fact.title, delivered)
     return 0
+
+
+def remember_rejected(history, titles, config) -> None:
+    """Save titles that failed the fact-check, so later runs pick other ideas."""
+    topic = config.topics[history.next_topic_index([t.id for t in config.topics])].id
+    for title in titles:
+        history.add(topic, title, status="rejected")
 
 
 def cmd_telegram_test(env) -> int:
@@ -92,7 +108,8 @@ def cmd_history(history) -> int:
     if not history.entries:
         print("Nothing sent yet.")
     for entry in history.entries[-20:]:
-        print(f"{entry.sent_at}  [{entry.topic_id}]  {entry.title}")
+        mark = "" if entry.status == "sent" else "  (rejected by fact-check, not sent)"
+        print(f"{entry.sent_at}  [{entry.topic_id}]  {entry.title}{mark}")
     return 0
 
 
