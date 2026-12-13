@@ -46,5 +46,17 @@
   "topic_id": "privacy_security",
   "title": "كيف تخزن المواقع كلمات مرورك بأمان؟",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-13T13:39:02+00:00",
+  "topic_id": "tech_myths",
+  "title": "هل وضع الطيران في الهاتف ضروري حقاً؟",
+  "status": "rejected"
+ },
+ {
+  "sent_at": "2026-12-13T13:39:09+00:00",
+  "topic_id": "tech_myths",
+  "title": "هل شحن الهاتف طوال الليل يدمر البطارية؟",
+  "status": "sent"
  }
 ]
