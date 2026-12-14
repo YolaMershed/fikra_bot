@@ -58,5 +58,11 @@
   "topic_id": "tech_myths",
   "title": "هل شحن الهاتف طوال الليل يدمر البطارية؟",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-14T05:09:27+00:00",
+  "topic_id": "name_origins",
+  "title": "لماذا سُميت تقنية Bluetooth بهذا الاسم الملكي؟",
+  "status": "sent"
  }
 ]
