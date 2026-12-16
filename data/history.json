@@ -64,5 +64,11 @@
   "topic_id": "name_origins",
   "title": "لماذا سُميت تقنية Bluetooth بهذا الاسم الملكي؟",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-16T09:56:11+00:00",
+  "topic_id": "your_phone",
+  "title": "كيف يحدد نظام GPS موقعك بدون إنترنت؟",
+  "status": "sent"
  }
 ]
