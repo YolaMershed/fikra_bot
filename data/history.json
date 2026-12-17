@@ -70,5 +70,17 @@
   "topic_id": "your_phone",
   "title": "كيف يحدد نظام GPS موقعك بدون إنترنت؟",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-17T08:35:24+00:00",
+  "topic_id": "ai_around_you",
+  "title": "كيف يكتشف البنك محاولات السرقة في ثوانٍ؟",
+  "status": "rejected"
+ },
+ {
+  "sent_at": "2026-12-17T08:35:24+00:00",
+  "topic_id": "ai_around_you",
+  "title": "كيف يقرأ هاتفك ما تكتبه قبل أن تكمله؟",
+  "status": "rejected"
  }
 ]
