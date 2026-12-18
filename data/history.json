@@ -94,5 +94,11 @@
   "topic_id": "ai_around_you",
   "title": "كيف يسمعك مساعدك الصوتي طوال الوقت؟",
   "status": "rejected"
+ },
+ {
+  "sent_at": "2026-12-18T16:23:03+00:00",
+  "topic_id": "ai_around_you",
+  "title": "كيف يصطاد مرشح البريد المزعج رسائلك؟",
+  "status": "sent"
  }
 ]
