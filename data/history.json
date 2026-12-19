@@ -106,5 +106,11 @@
   "topic_id": "internet_inside",
   "title": "أين مسارات الإنترنت حقاً؟ كابلات في قاع المحيط",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-19T14:18:51+00:00",
+  "topic_id": "robots_machines",
+  "title": "كيف ترسم روبوتات المكنسة خريطة منزلك؟",
+  "status": "sent"
  }
 ]
