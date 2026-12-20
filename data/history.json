@@ -118,5 +118,11 @@
   "topic_id": "how_ai_works",
   "title": "كيف يرى الذكاء الاصطناعي القطط في الصور؟",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-20T05:17:07+00:00",
+  "topic_id": "tech_stories",
+  "title": "قصة أول فأرة حواسيب خشبية",
+  "status": "sent"
  }
 ]
