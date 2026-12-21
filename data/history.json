@@ -136,5 +136,11 @@
   "topic_id": "tech_myths",
   "title": "هل وضع التصفح الخفي يحميك تماماً؟",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-21T05:50:37+00:00",
+  "topic_id": "name_origins",
+  "title": "لماذا سُميت لغة البرمجة Python باسم كوميدي؟",
+  "status": "sent"
  }
 ]
