@@ -142,5 +142,17 @@
   "topic_id": "name_origins",
   "title": "لماذا سُميت لغة البرمجة Python باسم كوميدي؟",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-22T06:52:11+00:00",
+  "topic_id": "your_phone",
+  "title": "كيف يعرف هاتفك أنك رفعته لأذنيك؟",
+  "status": "rejected"
+ },
+ {
+  "sent_at": "2026-12-22T06:52:11+00:00",
+  "topic_id": "your_phone",
+  "title": "كيف يفرغ هاتفك الشحن بجوار أذنك؟",
+  "status": "rejected"
  }
 ]
