@@ -154,5 +154,11 @@
   "topic_id": "your_phone",
   "title": "كيف يفرغ هاتفك الشحن بجوار أذنك؟",
   "status": "rejected"
+ },
+ {
+  "sent_at": "2026-12-22T15:57:53+00:00",
+  "topic_id": "your_phone",
+  "title": "كيف تدور شاشة هاتفك الذكي بنفسها؟",
+  "status": "sent"
  }
 ]
