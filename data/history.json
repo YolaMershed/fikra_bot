@@ -172,5 +172,11 @@
   "topic_id": "internet_inside",
   "title": "أين مسارات الإنترنت حقاً؟ كابلات في قاع المحيط",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-25T15:47:57+00:00",
+  "topic_id": "robots_machines",
+  "title": "كيف ترى السيارات ذاتية القيادة الطريق؟",
+  "status": "sent"
  }
 ]
