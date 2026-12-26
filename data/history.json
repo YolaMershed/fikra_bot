@@ -178,5 +178,11 @@
   "topic_id": "robots_machines",
   "title": "كيف ترى السيارات ذاتية القيادة الطريق؟",
   "status": "sent"
+ },
+ {
+  "sent_at": "2026-12-26T11:06:09+00:00",
+  "topic_id": "how_ai_works",
+  "title": "كيف تحول وحدات المعالجة الرسومية GPUs الذكاء الاصطناعي؟",
+  "status": "sent"
  }
 ]
